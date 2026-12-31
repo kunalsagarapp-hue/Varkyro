@@ -1,0 +1,20 @@
+# Dependencies / builds
+node_modules/
+dist/
+dist-ssr/
+*.local
+
+# Secrets / environment — never commit
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Logs / OS / editor
+*.log
+npm-debug.log*
+.DS_Store
+.vscode/*
+!.vscode/extensions.json
+.idea
