@@ -1,0 +1,47 @@
+# Netlify — frontend only. Backend is deployed separately on Render (see render.yaml).
+# In the Netlify UI these can be left blank/auto-detected, but set them explicitly to match:
+#   Base directory:        frontend
+#   Build command:         npm run build
+#   Publish directory:     dist
+#   (relative to the base directory above)
+[build]
+  base    = "frontend"
+  command = "npm run build"
+  publish = "dist"
+
+# SPA fallback: React Router (BrowserRouter) routes such as /login, /dashboard,
+# /editor and /preview must serve index.html instead of returning Netlify's 404.
+# "200" = rewrite (URL unchanged). Existing static files are still served first.
+[[redirects]]
+  from    = "/*"
+  to      = "/index.html"
+  status  = 200
+  force   = false
+
+# Cross-origin isolation ONLY for /editor and /preview (WebContainer needs it).
+# Mirrors the dev-only middleware in frontend/vite.config.js and frontend/vercel.json.
+# Do NOT apply these site-wide: they would block third-party scripts/frames
+# such as Razorpay Checkout on other pages.
+[[headers]]
+  for = "/editor"
+  [headers.values]
+    Cross-Origin-Embedder-Policy = "require-corp"
+    Cross-Origin-Opener-Policy   = "same-origin"
+
+[[headers]]
+  for = "/editor/*"
+  [headers.values]
+    Cross-Origin-Embedder-Policy = "require-corp"
+    Cross-Origin-Opener-Policy   = "same-origin"
+
+[[headers]]
+  for = "/preview"
+  [headers.values]
+    Cross-Origin-Embedder-Policy = "require-corp"
+    Cross-Origin-Opener-Policy   = "same-origin"
+
+[[headers]]
+  for = "/preview/*"
+  [headers.values]
+    Cross-Origin-Embedder-Policy = "require-corp"
+    Cross-Origin-Opener-Policy   = "same-origin"

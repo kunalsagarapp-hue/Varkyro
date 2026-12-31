@@ -18,7 +18,29 @@ const PORT = process.env.PORT || 3000;
 void connectDB();
 if (!process.env.VERCEL) void verifyMailer();
 
-app.use(cors());
+// Allow the deployed frontend (Netlify) plus local dev. FRONTEND_URL may list
+// several comma-separated origins. Credentials are enabled because the OAuth
+// flow sets a state cookie on this backend domain; API calls use Bearer tokens.
+const allowedOrigins = [
+  ...(process.env.FRONTEND_URL || "http://localhost:5173")
+    .split(",")
+    .map((origin) => origin.trim().replace(/\/+$/, ""))
+    .filter(Boolean),
+  "http://localhost:5173",
+  "http://127.0.0.1:5173",
+];
+app.use(
+  cors({
+    origin: (origin, callback) => {
+      if (!origin || allowedOrigins.includes(origin.replace(/\/+$/, ""))) {
+        callback(null, true);
+      } else {
+        callback(null, false);
+      }
+    },
+    credentials: true,
+  })
+);
 app.use(cookieParser());
 // Razorpay signs the exact bytes it sends, so the webhook reads the raw body.
 app.post("/api/billing/webhook", express.raw({ type: "application/json" }), requireDb, webhook);

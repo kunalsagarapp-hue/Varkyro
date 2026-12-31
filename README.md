@@ -149,7 +149,7 @@ Copy `backend/.env.example` to `backend/.env` and fill in your values. Never com
 | `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`, `RAZORPAY_CURRENCIES` | Payments |
 | `R2_ACCOUNT_ID`, `R2_BUCKET`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` | Uploads and publishing |
 
-Create `frontend/.env`:
+Create `frontend/.env` (for Netlify, set the same variable in the dashboard):
 
 ```env
 VITE_BACKEND_URL=http://localhost:3000
@@ -200,6 +200,62 @@ The builder at `/editor` streams generated files into the Monaco editor and runs
 - No email code: `EMAIL_PASS` must be a Google App Password.
 - Preview does not start: use a current Chromium-based browser and read the terminal panel.
 - Uploads or publishing fail: check the `R2_*` values.
+
+## Deployment (Netlify frontend + Render backend)
+
+The frontend and backend deploy separately. `netlify.toml` (repo root) and
+`render.yaml` (repo root) already contain the settings below.
+
+### Netlify (frontend)
+
+| Setting | Value |
+|---|---|
+| Base directory | `frontend` |
+| Build command | `npm run build` |
+| Publish directory | `dist` |
+
+- SPA fallback in `netlify.toml`: `/* -> /index.html (200)` so React Router
+  routes (`/login`, `/signup`, `/dashboard`, `/editor`, `/preview`,
+  `/oauth/callback`) do not return 404 on refresh/deep-link.
+- Headers in `netlify.toml`: `Cross-Origin-Embedder-Policy: require-corp` and
+  `Cross-Origin-Opener-Policy: same-origin` on `/editor`, `/editor/*`,
+  `/preview`, `/preview/*` only (WebContainer isolation; mirrors
+  `frontend/vite.config.js` and `frontend/vercel.json`).
+- Environment variable: `VITE_BACKEND_URL=https://varkyro-backend.onrender.com`
+  (your Render URL, no trailing slash). It is read in
+  `frontend/src/context/ApiContext.jsx` and baked in at build time — redeploy
+  after changing it. `VITE_AUTH_URL` is optional (defaults to
+  `<VITE_BACKEND_URL>/api/auth`). Never put secrets in `VITE_` variables.
+
+### Render (backend)
+
+| Setting | Value |
+|---|---|
+| Root directory | `backend` |
+| Build command | `npm install && npm run build` |
+| Start command | `npm start` |
+| Health check path | `/` |
+
+- The server listens on `process.env.PORT` (`backend/src/index.ts`); Render
+  injects `PORT` automatically — do not set it manually.
+- Required env vars (dashboard, never committed): `MONGO_URI`, `JWT_SECRET`,
+  `GEMINI_API_KEY`, `GROQ_API_KEY`, `EMAIL`, `EMAIL_PASS`,
+  `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GITHUB_CLIENT_ID`,
+  `GITHUB_CLIENT_SECRET`, `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`,
+  `RAZORPAY_WEBHOOK_SECRET`, `RAZORPAY_CURRENCIES`, `R2_ACCOUNT_ID`,
+  `R2_BUCKET`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`.
+- URL env vars: `FRONTEND_URL=https://<your-site>.netlify.app` and
+  `BACKEND_URL=https://varkyro-backend.onrender.com` (comma-separate extra
+  frontend origins if needed). CORS allows `FRONTEND_URL` origins plus
+  localhost. OAuth callbacks are built from these:
+  `<BACKEND_URL>/api/auth/google/callback`,
+  `<BACKEND_URL>/api/auth/github/callback`,
+  `<BACKEND_URL>/api/auth/github/callback/connect` — register the deployed
+  callback URLs in the Google/GitHub OAuth apps.
+- Razorpay webhook: `<BACKEND_URL>/api/billing/webhook`.
+- Note: the backend crashes at startup if `GROQ_API_KEY` (or `GEMINI_API_KEY`)
+  is missing, because the AI clients are created at import time. Set them
+  before the first deploy.
 
 ## License
 
